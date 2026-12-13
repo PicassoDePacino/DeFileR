@@ -107,13 +107,7 @@ export function TabBar({
                     title={`${tab.title}${isDirty ? ' (unsaved)' : ''} — double-click to rename`}
                     className="flex items-center gap-1.5 text-xs font-medium whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:underline"
                   >
-                    <Icon
-                      className={`w-3.5 h-3.5 shrink-0 ${
-                        isActive
-                          ? 'text-[#6D5AE6] dark:text-[#9D8FFF]'
-                          : 'text-zinc-400 dark:text-zinc-500'
-                      }`}
-                    />
+                    <Icon className="w-3.5 h-3.5 shrink-0 text-zinc-500 dark:text-zinc-400" />
                     <span className="max-w-[150px] truncate">{tab.title}</span>
                     {isDirty && (
                       <span
@@ -130,7 +124,7 @@ export function TabBar({
                   type="button"
                   onClick={() => onRequestCloseTab(tab.id)}
                   aria-label={`Close ${tab.title}`}
-                  className="p-0.5 rounded text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-200 dark:hover:bg-[#32323A] transition-colors shrink-0"
+                  className="p-0.5 rounded text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200 dark:hover:bg-[#32323A] transition-colors shrink-0"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -143,8 +137,8 @@ export function TabBar({
           type="button"
           onClick={onNewTab}
           aria-label="New tab"
-          title="New tab (Ctrl/Cmd + N)"
-          className="h-8 w-8 inline-flex items-center justify-center rounded-md text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-200/70 dark:hover:bg-[#26262B] transition-colors shrink-0"
+          title="New tab (Alt + N)"
+          className="h-8 w-8 inline-flex items-center justify-center rounded-md text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-[#26262B] transition-colors shrink-0"
         >
           <Plus className="w-4 h-4" />
         </button>
@@ -156,7 +150,7 @@ export function TabBar({
           onClick={onOpenFiles}
           className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-200/70 dark:hover:bg-[#26262B] transition-colors whitespace-nowrap shrink-0"
         >
-          <FolderOpen className="w-3.5 h-3.5" />
+          <FolderOpen className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
           <span className="hidden sm:inline">Open File</span>
         </button>
 
@@ -165,7 +159,7 @@ export function TabBar({
           onClick={onToggleTheme}
           aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
           title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-          className="h-8 w-8 inline-flex items-center justify-center rounded-md text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-200/70 dark:hover:bg-[#26262B] transition-colors shrink-0"
+          className="h-8 w-8 inline-flex items-center justify-center rounded-md text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-[#26262B] transition-colors shrink-0"
         >
           {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
         </button>

@@ -102,7 +102,7 @@ export function FindReplaceBar({
             onClick={onPrevMatch}
             disabled={matches.length === 0}
             aria-label="Previous match"
-            className="p-1.5 rounded text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-[#2C2C32] disabled:opacity-40 transition-colors"
+            className="p-1.5 rounded text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-[#2C2C32] disabled:opacity-40 transition-colors"
           >
             <ChevronUp className="w-3.5 h-3.5" />
           </button>
@@ -111,7 +111,7 @@ export function FindReplaceBar({
             onClick={onNextMatch}
             disabled={matches.length === 0}
             aria-label="Next match"
-            className="p-1.5 rounded text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-[#2C2C32] disabled:opacity-40 transition-colors"
+            className="p-1.5 rounded text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-[#2C2C32] disabled:opacity-40 transition-colors"
           >
             <ChevronDown className="w-3.5 h-3.5" />
           </button>
@@ -129,7 +129,7 @@ export function FindReplaceBar({
           type="button"
           onClick={onClose}
           aria-label="Close find bar"
-          className="ml-auto p-1.5 rounded text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-200/70 dark:hover:bg-[#2C2C32] transition-colors"
+          className="ml-auto p-1.5 rounded text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-[#2C2C32] transition-colors"
         >
           <X className="w-3.5 h-3.5" />
         </button>

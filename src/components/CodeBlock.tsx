@@ -42,7 +42,11 @@ export function CodeBlock({
             className="inline-flex items-center gap-1.5 px-2 py-1 rounded text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200/70 dark:hover:bg-[#2E2E34] transition-colors whitespace-nowrap shrink-0"
             aria-label="Copy code"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? (
+              <Check className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
+            ) : (
+              <Copy className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
+            )}
             <span>{copied ? 'Copied' : 'Copy'}</span>
           </button>
         </div>
@@ -87,7 +91,11 @@ export function CodeBlock({
           className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-xs font-medium text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200/70 dark:hover:bg-[#2E2E34] transition-colors whitespace-nowrap shrink-0"
           aria-label="Copy code block"
         >
-          {copied ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+          {copied ? (
+            <Check className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
+          ) : (
+            <Copy className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
+          )}
           <span>{copied ? 'Copied' : 'Copy'}</span>
         </button>
       </div>
