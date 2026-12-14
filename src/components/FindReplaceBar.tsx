@@ -7,6 +7,7 @@ interface FindReplaceBarProps {
   replacement: string;
   caseSensitive: boolean;
   matches: SearchMatch[];
+  matchCountOverride?: number;
   activeMatchIndex: number;
   onQueryChange: (q: string) => void;
   onReplacementChange: (r: string) => void;
@@ -16,6 +17,7 @@ interface FindReplaceBarProps {
   onReplaceCurrent: () => void;
   onReplaceAll: () => void;
   onClose: () => void;
+  focusTick?: number;
 }
 
 export function FindReplaceBar({
@@ -23,6 +25,7 @@ export function FindReplaceBar({
   replacement,
   caseSensitive,
   matches,
+  matchCountOverride,
   activeMatchIndex,
   onQueryChange,
   onReplacementChange,
@@ -32,6 +35,7 @@ export function FindReplaceBar({
   onReplaceCurrent,
   onReplaceAll,
   onClose,
+  focusTick = 0,
 }: FindReplaceBarProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [showReplace, setShowReplace] = useState(false);
@@ -39,14 +43,15 @@ export function FindReplaceBar({
   useEffect(() => {
     inputRef.current?.focus();
     inputRef.current?.select();
-  }, []);
+  }, [focusTick]);
 
+  const totalMatches = matchCountOverride ?? matches.length;
   const matchLabel =
     query.length === 0
       ? ''
-      : matches.length === 0
+      : totalMatches === 0
       ? '0 matches'
-      : `${activeMatchIndex + 1} of ${matches.length}`;
+      : `${activeMatchIndex + 1} of ${totalMatches}`;
 
   return (
     <div
@@ -100,7 +105,7 @@ export function FindReplaceBar({
           <button
             type="button"
             onClick={onPrevMatch}
-            disabled={matches.length === 0}
+            disabled={totalMatches === 0}
             aria-label="Previous match"
             className="p-1.5 rounded text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-[#2C2C32] disabled:opacity-40 transition-colors"
           >
@@ -109,7 +114,7 @@ export function FindReplaceBar({
           <button
             type="button"
             onClick={onNextMatch}
-            disabled={matches.length === 0}
+            disabled={totalMatches === 0}
             aria-label="Next match"
             className="p-1.5 rounded text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-[#2C2C32] disabled:opacity-40 transition-colors"
           >

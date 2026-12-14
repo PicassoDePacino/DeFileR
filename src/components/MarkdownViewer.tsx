@@ -1,11 +1,56 @@
-import { Children, isValidElement, type ReactNode } from 'react';
+import { Children, cloneElement, isValidElement, type ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { splitTextByQuery } from '../utils/document';
 import { CodeBlock } from './CodeBlock';
 
 interface MarkdownViewerProps {
   content: string;
   onToggleTask?: (taskIndex: number) => void;
+  findQuery?: string;
+  caseSensitive?: boolean;
+}
+
+function highlightReactChildren(
+  node: ReactNode,
+  query: string,
+  caseSensitive: boolean
+): ReactNode {
+  if (!query) return node;
+
+  return Children.map(node, (child, idx) => {
+    if (typeof child === 'string') {
+      const segments = splitTextByQuery(child, query, caseSensitive);
+      if (segments.length <= 1 && !segments[0]?.isMatch) {
+        return child;
+      }
+      return segments.map((seg, sIdx) =>
+        seg.isMatch ? (
+          <mark
+            key={`${idx}-${sIdx}`}
+            data-find-match="true"
+            className="bg-amber-300/50 dark:bg-amber-400/35 text-inherit rounded-[2px]"
+          >
+            {seg.text}
+          </mark>
+        ) : (
+          seg.text
+        )
+      );
+    }
+
+    if (isValidElement<{ children?: ReactNode }>(child) && child.props.children) {
+      // Skip CodeBlock elements since CodeBlock highlights its own tokens
+      if (child.type === CodeBlock) {
+        return child;
+      }
+      return cloneElement(child, {
+        children: highlightReactChildren(child.props.children, query, caseSensitive),
+      });
+    }
+
+    return child;
+  });
 }
 
 function isSafeHref(href?: string): boolean {
@@ -32,8 +77,14 @@ function extractTextFromChildren(node: ReactNode): string {
   return '';
 }
 
-export function MarkdownViewer({ content, onToggleTask }: MarkdownViewerProps) {
+export function MarkdownViewer({
+  content,
+  onToggleTask,
+  findQuery = '',
+  caseSensitive = false,
+}: MarkdownViewerProps) {
   let checkboxCounter = 0;
+  const hl = (children: ReactNode) => highlightReactChildren(children, findQuery, caseSensitive);
 
   if (!content.trim()) {
     return (
@@ -50,25 +101,25 @@ export function MarkdownViewer({ content, onToggleTask }: MarkdownViewerProps) {
         components={{
           h1: ({ children }) => (
             <h1 className="text-[1.95rem] font-bold tracking-tight text-zinc-950 dark:text-zinc-100 mt-2 mb-5 pb-2.5 border-b border-zinc-200 dark:border-[#2E2E34] [text-wrap:balance]">
-              {children}
+              {hl(children)}
             </h1>
           ),
           h2: ({ children }) => (
             <h2 className="text-[1.45rem] font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 mt-8 mb-3.5 pb-1.5 border-b border-zinc-200/80 dark:border-[#2A2A2F] [text-wrap:balance]">
-              {children}
+              {hl(children)}
             </h2>
           ),
           h3: ({ children }) => (
             <h3 className="text-[1.18rem] font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 mt-6 mb-2.5">
-              {children}
+              {hl(children)}
             </h3>
           ),
           h4: ({ children }) => (
             <h4 className="text-[1.02rem] font-semibold text-zinc-900 dark:text-zinc-200 mt-5 mb-2">
-              {children}
+              {hl(children)}
             </h4>
           ),
-          p: ({ children }) => <p className="my-3.5 leading-[1.72]">{children}</p>,
+          p: ({ children }) => <p className="my-3.5 leading-[1.72]">{hl(children)}</p>,
           ul: ({ children, className }) => {
             const isTaskList = className?.includes('contains-task-list');
             return (
@@ -90,7 +141,7 @@ export function MarkdownViewer({ content, onToggleTask }: MarkdownViewerProps) {
             const isTaskItem = className?.includes('task-list-item');
             return (
               <li className={isTaskItem ? 'flex items-start gap-2.5 leading-[1.65]' : 'leading-[1.68]'}>
-                {children}
+                {hl(children)}
               </li>
             );
           },
@@ -150,10 +201,10 @@ export function MarkdownViewer({ content, onToggleTask }: MarkdownViewerProps) {
               {children}
             </thead>
           ),
-          th: ({ children }) => <th className="px-4 py-2.5 font-semibold">{children}</th>,
+          th: ({ children }) => <th className="px-4 py-2.5 font-semibold">{hl(children)}</th>,
           td: ({ children }) => (
             <td className="px-4 py-2.5 border-t border-zinc-200/80 dark:border-[#2A2A2F]">
-              {children}
+              {hl(children)}
             </td>
           ),
           pre: ({ children }) => {
@@ -162,9 +213,22 @@ export function MarkdownViewer({ content, onToggleTask }: MarkdownViewerProps) {
               const cls = firstChild.props.className || '';
               const langMatch = cls.match(/language-([^\s]+)/);
               const rawCode = extractTextFromChildren(firstChild.props.children).replace(/\n$/, '');
-              return <CodeBlock code={rawCode} language={langMatch?.[1]} />;
+              return (
+                <CodeBlock
+                  code={rawCode}
+                  language={langMatch?.[1]}
+                  findQuery={findQuery}
+                  caseSensitive={caseSensitive}
+                />
+              );
             }
-            return <CodeBlock code={extractTextFromChildren(children)} />;
+            return (
+              <CodeBlock
+                code={extractTextFromChildren(children)}
+                findQuery={findQuery}
+                caseSensitive={caseSensitive}
+              />
+            );
           },
           code: ({ className, children }) => {
             const isBlock = Boolean(className?.includes('language-'));
@@ -173,7 +237,7 @@ export function MarkdownViewer({ content, onToggleTask }: MarkdownViewerProps) {
             }
             return (
               <code className="px-1.5 py-0.5 rounded bg-zinc-100 dark:bg-[#2A2A2F] border border-zinc-200/70 dark:border-[#34343B] font-mono text-[0.86em] text-zinc-800 dark:text-[#E2DFEE]">
-                {children}
+                {hl(children)}
               </code>
             );
           },

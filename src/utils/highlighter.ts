@@ -1,8 +1,13 @@
 import hljs from 'highlight.js/lib/common';
+import type { SearchMatch } from './document';
 
 export interface HighlightToken {
   text: string;
   className?: string;
+}
+
+export interface SearchHighlightedToken extends HighlightToken {
+  matchState?: 'match' | 'active';
 }
 
 const HTML_ENTITY_MAP: Record<string, string> = {
@@ -115,4 +120,64 @@ export function highlightCode(
     tokens: [{ text: code }],
     detectedLanguage: normalized || 'plaintext',
   };
+}
+
+/**
+ * Splits syntax-highlighted tokens along search match boundaries so syntax colors
+ * and search highlights compose cleanly without altering character offsets.
+ */
+export function splitTokensByMatches(
+  tokens: HighlightToken[],
+  matches: SearchMatch[],
+  activeMatchIndex: number
+): SearchHighlightedToken[] {
+  if (matches.length === 0) {
+    return tokens;
+  }
+
+  const result: SearchHighlightedToken[] = [];
+  let docOffset = 0;
+  let matchIdx = 0;
+
+  for (const token of tokens) {
+    const tokenStart = docOffset;
+    const tokenEnd = docOffset + token.text.length;
+    docOffset = tokenEnd;
+
+    let pos = tokenStart;
+    while (pos < tokenEnd) {
+      while (matchIdx < matches.length && matches[matchIdx].end <= pos) {
+        matchIdx += 1;
+      }
+
+      if (matchIdx >= matches.length || matches[matchIdx].start >= tokenEnd) {
+        result.push({
+          text: token.text.slice(pos - tokenStart),
+          className: token.className,
+        });
+        break;
+      }
+
+      const m = matches[matchIdx];
+      if (m.start > pos) {
+        result.push({
+          text: token.text.slice(pos - tokenStart, m.start - tokenStart),
+          className: token.className,
+        });
+        pos = m.start;
+      }
+
+      const segEnd = Math.min(tokenEnd, m.end);
+      if (segEnd > pos) {
+        result.push({
+          text: token.text.slice(pos - tokenStart, segEnd - tokenStart),
+          className: token.className,
+          matchState: matchIdx === activeMatchIndex ? 'active' : 'match',
+        });
+        pos = segEnd;
+      }
+    }
+  }
+
+  return result;
 }

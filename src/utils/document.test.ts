@@ -7,9 +7,10 @@ import {
   findMatches,
   replaceAllMatches,
   sanitizeFilename,
+  splitTextByQuery,
   toggleMarkdownTaskByIndex,
 } from './document';
-import { highlightCode, parseHljsHtmlToTokens } from './highlighter';
+import { highlightCode, parseHljsHtmlToTokens, splitTokensByMatches } from './highlighter';
 
 test('detectDocumentInfo identifies markdown, code languages, and plain text', () => {
   assert.deepEqual(detectDocumentInfo('README.md'), {
@@ -118,4 +119,26 @@ test('highlightCode produces highlighted tokens for popular languages', () => {
   const pyResult = highlightCode('def greet(name): return f"hi {name}"', 'python');
   assert.equal(pyResult.detectedLanguage, 'python');
   assert.ok(pyResult.tokens.some((t) => t.className?.includes('hljs-keyword')));
+});
+
+test('splitTextByQuery and splitTokensByMatches preserve text and mark active match', () => {
+  assert.deepEqual(splitTextByQuery('hello world hello', 'hello', false), [
+    { text: 'hello', isMatch: true },
+    { text: ' world ', isMatch: false },
+    { text: 'hello', isMatch: true },
+  ]);
+
+  const tokens = [
+    { text: 'const ', className: 'hljs-keyword' },
+    { text: 'fooBar = foo;' },
+  ];
+  const matches = findMatches('const fooBar = foo;', 'foo', false);
+  const split = splitTokensByMatches(tokens, matches, 1);
+  assert.deepEqual(split, [
+    { text: 'const ', className: 'hljs-keyword' },
+    { text: 'foo', className: undefined, matchState: 'match' },
+    { text: 'Bar = ', className: undefined },
+    { text: 'foo', className: undefined, matchState: 'active' },
+    { text: ';', className: undefined },
+  ]);
 });

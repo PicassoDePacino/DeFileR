@@ -9,6 +9,12 @@ import {
   renameExplorerNode,
   type ExplorerNode,
 } from './explorer';
+import {
+  formatFileSize,
+  shouldOpenExternally,
+  sortNativeEntries,
+} from './explorerFormat';
+import type { FsEntry } from './nativeFs';
 
 function sampleNodes(): ExplorerNode[] {
   return [
@@ -85,4 +91,59 @@ test('deleteExplorerSubtree removes folder and nested descendants', () => {
     nextNodes.map((n) => n.id).sort(),
     ['n1', 'n2']
   );
+});
+
+test('sortNativeEntries keeps folders first and sorts by size, type, and modified date', () => {
+  const entries: FsEntry[] = [
+    {
+      name: 'small.txt',
+      path: '/tmp/small.txt',
+      is_dir: false,
+      is_symlink: false,
+      symlink_target: null,
+      is_hidden: false,
+      size: 120,
+      modified_ms: 1000,
+      file_type: 'Plain text',
+    },
+    {
+      name: 'Docs',
+      path: '/tmp/Docs',
+      is_dir: true,
+      is_symlink: false,
+      symlink_target: null,
+      is_hidden: false,
+      size: 4096,
+      modified_ms: 500,
+      file_type: 'Folder',
+    },
+    {
+      name: 'big.md',
+      path: '/tmp/big.md',
+      is_dir: false,
+      is_symlink: false,
+      symlink_target: null,
+      is_hidden: false,
+      size: 4500,
+      modified_ms: 2000,
+      file_type: 'Markdown document',
+    },
+  ];
+
+  assert.deepEqual(
+    sortNativeEntries(entries, 'size', 'desc').map((e) => e.name),
+    ['Docs', 'big.md', 'small.txt']
+  );
+  assert.deepEqual(
+    sortNativeEntries(entries, 'modified', 'desc').map((e) => e.name),
+    ['Docs', 'big.md', 'small.txt']
+  );
+  assert.deepEqual(
+    sortNativeEntries(entries, 'type', 'asc').map((e) => e.name),
+    ['Docs', 'big.md', 'small.txt']
+  );
+  assert.equal(formatFileSize(1536), '1.5 KiB');
+  assert.equal(shouldOpenExternally('scene.blend'), true);
+  assert.equal(shouldOpenExternally('song.mp3'), true);
+  assert.equal(shouldOpenExternally('script.py'), false);
 });

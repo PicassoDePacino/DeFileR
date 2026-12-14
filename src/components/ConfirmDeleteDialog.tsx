@@ -1,9 +1,12 @@
 import { useEffect } from 'react';
 import type { ExplorerNodeKind } from '../utils/explorer';
 
+export type DeleteDialogMode = 'trash' | 'permanent' | 'empty-trash';
+
 interface ConfirmDeleteDialogProps {
   name: string;
   kind: ExplorerNodeKind;
+  mode?: DeleteDialogMode;
   nestedItemCount?: number;
   onConfirm: () => void;
   onCancel: () => void;
@@ -12,6 +15,7 @@ interface ConfirmDeleteDialogProps {
 export function ConfirmDeleteDialog({
   name,
   kind,
+  mode = 'trash',
   nestedItemCount = 0,
   onConfirm,
   onCancel,
@@ -27,14 +31,34 @@ export function ConfirmDeleteDialog({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onCancel]);
 
+  const title =
+    mode === 'empty-trash'
+      ? 'Empty Trash?'
+      : mode === 'trash'
+      ? `Move "${name}" to Trash?`
+      : `Permanently delete "${name}"?`;
+
   const description =
-    kind === 'folder'
+    mode === 'empty-trash'
+      ? 'All items currently in Trash will be permanently deleted. This cannot be undone.'
+      : mode === 'trash'
+      ? kind === 'folder'
+        ? 'This folder and its contents will be moved to Trash and can be restored later.'
+        : 'This file will be moved to Trash and can be restored later.'
+      : kind === 'folder'
       ? nestedItemCount > 0
         ? `This folder and ${nestedItemCount} ${
             nestedItemCount === 1 ? 'item' : 'items'
           } inside it will be permanently removed.`
-        : 'This empty folder will be permanently removed.'
-      : 'This file will be permanently removed from the explorer.';
+        : 'This folder will be permanently deleted. This cannot be undone.'
+      : 'This file will be permanently deleted. This cannot be undone.';
+
+  const confirmLabel =
+    mode === 'empty-trash'
+      ? 'Empty Trash'
+      : mode === 'trash'
+      ? 'Move to Trash'
+      : 'Delete Permanently';
 
   return (
     <div
@@ -51,9 +75,9 @@ export function ConfirmDeleteDialog({
       <div className="w-full max-w-sm rounded-xl border border-zinc-200 dark:border-[#32323A] bg-white dark:bg-[#222226] p-5 shadow-xl">
         <h2
           id="delete-dialog-title"
-          className="text-base font-semibold text-zinc-900 dark:text-zinc-100"
+          className="text-base font-semibold text-zinc-900 dark:text-zinc-100 break-words"
         >
-          Are you sure you want to delete &ldquo;{name}&rdquo;?
+          {title}
         </h2>
         <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">
           {description}
@@ -71,9 +95,13 @@ export function ConfirmDeleteDialog({
           <button
             type="button"
             onClick={onConfirm}
-            className="px-4 py-2 rounded-lg text-xs font-medium bg-[#6D5AE6] dark:bg-[#7C6AF2] text-white hover:opacity-90 transition-opacity whitespace-nowrap shrink-0"
+            className={`px-4 py-2 rounded-lg text-xs font-medium text-white transition-opacity whitespace-nowrap shrink-0 ${
+              mode === 'trash'
+                ? 'bg-[#6D5AE6] dark:bg-[#7C6AF2] hover:opacity-90'
+                : 'bg-rose-600 dark:bg-rose-500 hover:opacity-90'
+            }`}
           >
-            Delete
+            {confirmLabel}
           </button>
         </div>
       </div>

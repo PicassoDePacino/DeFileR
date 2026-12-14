@@ -1,12 +1,15 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
-import { highlightCode } from '../utils/highlighter';
+import { findMatches } from '../utils/document';
+import { highlightCode, splitTokensByMatches } from '../utils/highlighter';
 
 interface CodeBlockProps {
   code: string;
   language?: string;
   showLineNumbers?: boolean;
   className?: string;
+  findQuery?: string;
+  caseSensitive?: boolean;
 }
 
 export function CodeBlock({
@@ -14,9 +17,20 @@ export function CodeBlock({
   language,
   showLineNumbers = false,
   className = '',
+  findQuery = '',
+  caseSensitive = false,
 }: CodeBlockProps) {
   const [copied, setCopied] = useState(false);
-  const { tokens, detectedLanguage } = highlightCode(code, language);
+  const { tokens, detectedLanguage } = useMemo(
+    () => highlightCode(code, language),
+    [code, language]
+  );
+
+  const displayTokens = useMemo(() => {
+    if (!findQuery) return tokens;
+    const matches = findMatches(code, findQuery, caseSensitive);
+    return splitTokensByMatches(tokens, matches, -1);
+  }, [tokens, code, findQuery, caseSensitive]);
 
   const handleCopy = async () => {
     try {
@@ -62,8 +76,18 @@ export function CodeBlock({
             </div>
             <pre className="m-0 flex-1 text-zinc-800 dark:text-zinc-200">
               <code>
-                {tokens.map((tok, idx) =>
-                  tok.className ? (
+                {displayTokens.map((tok, idx) =>
+                  'matchState' in tok && tok.matchState ? (
+                    <mark
+                      key={idx}
+                      data-find-match="true"
+                      className={`bg-amber-300/50 dark:bg-amber-400/30 rounded-[2px] ${
+                        tok.className ?? 'text-inherit'
+                      }`}
+                    >
+                      {tok.text}
+                    </mark>
+                  ) : tok.className ? (
                     <span key={idx} className={tok.className}>
                       {tok.text}
                     </span>
@@ -101,8 +125,18 @@ export function CodeBlock({
       </div>
       <pre className="m-0 overflow-x-auto p-4 font-mono text-[13.5px] leading-[1.6] text-zinc-800 dark:text-zinc-200">
         <code>
-          {tokens.map((tok, idx) =>
-            tok.className ? (
+          {displayTokens.map((tok, idx) =>
+            'matchState' in tok && tok.matchState ? (
+              <mark
+                key={idx}
+                data-find-match="true"
+                className={`bg-amber-300/50 dark:bg-amber-400/30 rounded-[2px] ${
+                  tok.className ?? 'text-inherit'
+                }`}
+              >
+                {tok.text}
+              </mark>
+            ) : tok.className ? (
               <span key={idx} className={tok.className}>
                 {tok.text}
               </span>

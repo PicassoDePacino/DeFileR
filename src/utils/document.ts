@@ -229,6 +229,38 @@ export function findMatches(
   return matches;
 }
 
+export interface TextMatchSegment {
+  text: string;
+  isMatch: boolean;
+}
+
+export function splitTextByQuery(
+  content: string,
+  query: string,
+  caseSensitive = false
+): TextMatchSegment[] {
+  if (!query || !content) {
+    return content ? [{ text: content, isMatch: false }] : [];
+  }
+  const matches = findMatches(content, query, caseSensitive);
+  if (matches.length === 0) {
+    return [{ text: content, isMatch: false }];
+  }
+  const segments: TextMatchSegment[] = [];
+  let cursor = 0;
+  for (const m of matches) {
+    if (m.start > cursor) {
+      segments.push({ text: content.slice(cursor, m.start), isMatch: false });
+    }
+    segments.push({ text: content.slice(m.start, m.end), isMatch: true });
+    cursor = m.end;
+  }
+  if (cursor < content.length) {
+    segments.push({ text: content.slice(cursor), isMatch: false });
+  }
+  return segments;
+}
+
 export function replaceAllMatches(
   content: string,
   query: string,

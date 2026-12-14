@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { FileCode2, FileText, FolderOpen, Moon, Plus, Sun, X } from 'lucide-react';
+import { FileCode2, FileText, Moon, Plus, Sun, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { detectDocumentInfo } from '../utils/document';
 import type { NoteTab, ThemeMode } from '../utils/storage';
 
@@ -7,11 +7,16 @@ interface TabBarProps {
   tabs: NoteTab[];
   activeTabId: string | null;
   theme: ThemeMode;
+  zoom: number;
+  minZoom?: number;
+  maxZoom?: number;
   onSelectTab: (id: string) => void;
   onNewTab: () => void;
   onRequestCloseTab: (id: string) => void;
   onRenameTab: (id: string, nextTitle: string) => void;
-  onOpenFiles: () => void;
+  onZoomIn: () => void;
+  onZoomOut: () => void;
+  onResetZoom: () => void;
   onToggleTheme: () => void;
 }
 
@@ -19,16 +24,22 @@ export function TabBar({
   tabs,
   activeTabId,
   theme,
+  zoom,
+  minZoom = 0.7,
+  maxZoom = 2.0,
   onSelectTab,
   onNewTab,
   onRequestCloseTab,
   onRenameTab,
-  onOpenFiles,
+  onZoomIn,
+  onZoomOut,
+  onResetZoom,
   onToggleTheme,
 }: TabBarProps) {
   const [editingTabId, setEditingTabId] = useState<string | null>(null);
   const [draftTitle, setDraftTitle] = useState('');
   const tabRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const tabListRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!activeTabId) return;
@@ -37,6 +48,21 @@ export function TabBar({
       el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
   }, [activeTabId]);
+
+  // Scroll the top tab bar horizontally when mouse wheel hovers over it
+  useEffect(() => {
+    const el = tabListRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (delta !== 0) {
+        e.preventDefault();
+        el.scrollLeft += delta;
+      }
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
 
   const beginRename = (tab: NoteTab) => {
     setEditingTabId(tab.id);
@@ -58,6 +84,7 @@ export function TabBar({
         </span>
 
         <div
+          ref={tabListRef}
           role="tablist"
           aria-label="Open documents"
           className="flex items-center gap-1 overflow-x-auto no-scrollbar min-w-0 py-1"
@@ -73,6 +100,12 @@ export function TabBar({
                 key={tab.id}
                 ref={(el) => {
                   tabRefs.current[tab.id] = el;
+                }}
+                onAuxClick={(e) => {
+                  if (e.button === 1) {
+                    e.preventDefault();
+                    onRequestCloseTab(tab.id);
+                  }
                 }}
                 className={`group flex items-center gap-1.5 h-8 pl-2.5 pr-1.5 rounded-md border transition-colors shrink-0 ${
                   isActive
@@ -144,14 +177,26 @@ export function TabBar({
         </button>
       </div>
 
-      <div className="flex items-center gap-1.5 shrink-0">
+      <div className="flex items-center gap-1 shrink-0">
         <button
           type="button"
-          onClick={onOpenFiles}
-          className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:text-zinc-950 dark:hover:text-white hover:bg-zinc-200/70 dark:hover:bg-[#26262B] transition-colors whitespace-nowrap shrink-0"
+          onClick={onZoomOut}
+          disabled={zoom <= minZoom + 0.001}
+          aria-label="Zoom out"
+          title="Zoom out (Ctrl + -)"
+          className="h-8 w-8 inline-flex items-center justify-center rounded-md text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-[#26262B] disabled:opacity-35 disabled:pointer-events-none transition-colors shrink-0"
         >
-          <FolderOpen className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
-          <span className="hidden sm:inline">Open File</span>
+          <ZoomOut className="w-4 h-4" />
+        </button>
+        <button
+          type="button"
+          onClick={onZoomIn}
+          disabled={zoom >= maxZoom - 0.001}
+          aria-label="Zoom in"
+          title="Zoom in (Ctrl + +)"
+          className="h-8 w-8 inline-flex items-center justify-center rounded-md text-zinc-500 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-[#26262B] disabled:opacity-35 disabled:pointer-events-none transition-colors shrink-0"
+        >
+          <ZoomIn className="w-4 h-4" />
         </button>
 
         <button

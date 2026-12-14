@@ -8,6 +8,7 @@ export interface NoteTab {
   savedContent: string;
   viewMode: ViewMode;
   explorerNodeId?: string;
+  filePath?: string;
   fileHandle?: FileSystemFileHandle;
 }
 
@@ -21,6 +22,7 @@ interface PersistedWorkspace {
     savedContent: string;
     viewMode: ViewMode;
     explorerNodeId?: string;
+    filePath?: string;
   }>;
   activeTabId: string | null;
   theme: ThemeMode;
@@ -35,6 +37,7 @@ interface PersistedWorkspace {
   }>;
   currentFolderId: string | null;
   sidebarOpen: boolean;
+  notepadOpen?: boolean;
 }
 
 const STORAGE_KEY = 'thefiler.workspace.v3';
@@ -225,6 +228,7 @@ export function loadWorkspace(): {
   explorerNodes: ExplorerNode[];
   currentFolderId: string | null;
   sidebarOpen: boolean;
+  notepadOpen: boolean;
 } {
   const defaultState = () => {
     const defaults = getDefaultTabs();
@@ -235,6 +239,7 @@ export function loadWorkspace(): {
       explorerNodes: getDefaultExplorerNodes(),
       currentFolderId: null,
       sidebarOpen: true,
+      notepadOpen: true,
     };
   };
 
@@ -255,6 +260,7 @@ export function loadWorkspace(): {
               ? t.viewMode
               : 'editing',
           explorerNodeId: t.explorerNodeId ? String(t.explorerNodeId) : undefined,
+          filePath: t.filePath ? String(t.filePath) : undefined,
         }))
       : getDefaultTabs();
 
@@ -286,7 +292,10 @@ export function loadWorkspace(): {
         ? parsed.currentFolderId
         : null;
 
-    const sidebarOpen = typeof parsed.sidebarOpen === 'boolean' ? parsed.sidebarOpen : true;
+    const rawSidebarOpen = typeof parsed.sidebarOpen === 'boolean' ? parsed.sidebarOpen : true;
+    const rawNotepadOpen = typeof parsed.notepadOpen === 'boolean' ? parsed.notepadOpen : true;
+    const sidebarOpen = !rawSidebarOpen && !rawNotepadOpen ? true : rawSidebarOpen;
+    const notepadOpen = rawNotepadOpen;
 
     return {
       tabs,
@@ -295,6 +304,7 @@ export function loadWorkspace(): {
       explorerNodes,
       currentFolderId,
       sidebarOpen,
+      notepadOpen,
     };
   } catch {
     return defaultState();
@@ -308,16 +318,18 @@ export function saveWorkspace(state: {
   explorerNodes: ExplorerNode[];
   currentFolderId: string | null;
   sidebarOpen: boolean;
+  notepadOpen?: boolean;
 }): void {
   try {
     const payload: PersistedWorkspace = {
-      tabs: state.tabs.map(({ id, title, content, savedContent, viewMode, explorerNodeId }) => ({
+      tabs: state.tabs.map(({ id, title, content, savedContent, viewMode, explorerNodeId, filePath }) => ({
         id,
         title,
         content,
         savedContent,
         viewMode,
         explorerNodeId,
+        filePath,
       })),
       activeTabId: state.activeTabId,
       theme: state.theme,
@@ -334,6 +346,7 @@ export function saveWorkspace(state: {
       ),
       currentFolderId: state.currentFolderId,
       sidebarOpen: state.sidebarOpen,
+      notepadOpen: state.notepadOpen,
     };
     localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
   } catch {

@@ -39,6 +39,15 @@
   background: rgba(128, 128, 138, 0.48);
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Syntax highlighting token palette (Dark Obsidian default + Light mode override) */
 .hljs-comment,
 .hljs-quote {
